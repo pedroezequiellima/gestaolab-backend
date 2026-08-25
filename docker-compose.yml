@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # 1. O Banco de Dados Seguro
+  db:
+    image: mysql:8.0
+    container_name: gestaolab_mysql
+    restart: always
+    environment:
+      # Puxa as senhas do .env com segurança total
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  # 2. A Nossa API NestJS
+  api:
+    build: .
+    container_name: gestaolab_api
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      # A MÁGICA: Montamos a URL do banco dinamicamente apontando para o container "db"
+      DATABASE_URL: mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE}
+      
+      # Repassando os segredos para a API sem expor no arquivo
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      PORT: ${PORT}
+      FRONTEND_URL: ${FRONTEND_URL}
+    depends_on:
+      - db
+
+volumes:
+  mysql_data:

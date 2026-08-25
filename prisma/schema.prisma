@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PORTEIRO
+  PROFESSOR
+  ADMIN
+}
+
+enum StatusSala {
+  LIVRE
+  OCUPADA
+  MANUTENCAO
+}
+
+enum TipoPonto {
+  ENTRADA
+  SAIDA_INTERVALO
+  RETORNO_INTERVALO
+  SAIDA
+}
+
+model Usuario {
+  id            String          @id @default(uuid())
+  nome          String
+  email         String          @unique
+  passwordHash  String          // NOVO CAMPO ADICIONADO
+  foto          String?
+  role          Role            @default(PROFESSOR)
+  ativo         Boolean         @default(true) // Adicionado para Soft Delete
+  criadoEm      DateTime        @default(now())
+  atualizadoEm  DateTime        @updatedAt
+
+  alocacoes     Alocacao[]
+  pontos        RegistroPonto[]
+  sessoes       Sessao[]
+
+  @@map("usuarios")
+}
+
+model Sala {
+  id            String       @id @default(uuid())
+  nome          String       @unique 
+  bloco         String?      
+  capacidade    Int?
+  status        StatusSala   @default(LIVRE)
+  criadoEm      DateTime     @default(now())
+  atualizadoEm  DateTime     @updatedAt
+
+  alocacoes     Alocacao[]
+
+  @@map("salas")
+}
+
+model Alocacao {
+  id              String       @id @default(uuid())
+  salaId          String
+  professorId     String
+  inicio          DateTime     @default(now())
+  fimPrevisto     DateTime?
+  devolucao       DateTime?    
+  observacao      String?
+
+  // Modificado: CASCADE removido. Exclusões agora são restritas.
+  sala            Sala         @relation(fields: [salaId], references: [id], onDelete: Restrict)
+  professor       Usuario      @relation(fields: [professorId], references: [id], onDelete: Restrict)
+
+  criadoEm        DateTime     @default(now())
+
+  @@map("alocacoes")
+}
+
+model RegistroPonto {
+  id          String      @id @default(uuid())
+  usuarioId   String
+  tipo        TipoPonto
+  timestamp   DateTime    @default(now())
+  ipOrigem    String?
+
+  // Modificado: CASCADE removido para blindar a auditoria.
+  usuario     Usuario     @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@map("registros_ponto")
+}
+
+model Sessao {
+  id           String    @id @default(uuid())
+  usuarioId    String
+  tokenHash    String    @db.VarChar(255) // Armazena apenas o HASH do Refresh Token (Regra 20)
+  ipOrigem     String?
+  userAgent    String?
+  valida       Boolean   @default(true)
+  criadoEm     DateTime  @default(now())
+  expiraEm     DateTime
+  revogadoEm   DateTime?
+
+  usuario      Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@map("sessoes")
+}

@@ -1,0 +1,17 @@
+# Dependências e Builds locais
+node_modules
+dist
+npm-debug.log
+
+# Arquivos de ambiente (NUNCA DEVEM IR PARA A IMAGEM)
+.env
+.env.*
+
+# Arquivos do Git
+.git
+.gitignore
+
+# Arquivos do próprio Docker
+Dockerfile
+docker-compose.yml
+.dockerignore

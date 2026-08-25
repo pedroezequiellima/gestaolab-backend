@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class AppService {
-  getHello(): string {
-    return  'Hello, te amo JESUS!';
+  getHealthStatus() {
+    return {
+      status: 'ok',
+      message: 'API GestãoLab operacional, Jesus é Deus!',
+      timestamp: new Date().toISOString(),
+      uptime: process.uptime(),
+    };
   }
 }

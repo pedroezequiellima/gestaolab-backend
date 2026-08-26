@@ -55,25 +55,39 @@ export class AuthService {
       throw new ForbiddenException('Acesso negado. Conta inativa.');
     }
 
-    return this.gerarTokens(usuario.id, ip, userAgent);
+    return this.gerarTokens(usuario, ip, userAgent);
   }
 
-  async gerarTokens(usuarioId: string, ip: string, userAgent: string) {
-    const payload = { sub: usuarioId };
+// Mude o parâmetro de 'usuarioId: string' para 'usuario: any' (ou 'usuario: Usuario')
+// Mude o parâmetro para receber o objeto completo
+private async gerarTokens(usuario: any, ip: string, userAgent: string) {
+  
+  // O payload rico com os dados que o frontend precisa
+  const payload = {
+    sub: usuario.id,
+    email: usuario.email,
+    nome: usuario.nome,
+    role: usuario.role
+  };
 
-    const [accessToken, refreshToken] = await Promise.all([
-      this.jwtService.signAsync(payload, { secret: process.env.JWT_ACCESS_SECRET || 'secret_dev', expiresIn: '15m' }),
-      this.jwtService.signAsync(payload, { secret: process.env.JWT_REFRESH_SECRET || 'refresh_dev', expiresIn: '7d' }),
-    ]);
+  // Deixe o JwtModule gerenciar o secret principal para evitar crash de 'undefined'
+  const accessToken = await this.jwtService.signAsync(payload, {
+    expiresIn: '15m',
+  });
 
-    const tokenHash = await bcrypt.hash(refreshToken, 12);
-    const expiraEm = new Date();
-    expiraEm.setDate(expiraEm.getDate() + 7);
+  // Se precisar de um secret diferente pro refresh, usamos um fallback de segurança
+  const refreshToken = await this.jwtService.signAsync(payload, {
+    expiresIn: '7d',
+    secret: process.env.JWT_REFRESH_SECRET || 'fallback_refresh_secret_temporario',
+  });
 
-    await this.prisma.sessao.create({
-      data: { usuarioId, tokenHash, ipOrigem: ip, userAgent, expiraEm },
-    });
+  // Mantenha a sua lógica de salvar a sessão no Prisma aqui, usando usuario.id...
 
-    return { accessToken, refreshToken };
-  }
+  // Retornamos FLAT (plano). O Controller cuida de colocar dentro de "tokens" se quiser.
+  return {
+    accessToken,
+    refreshToken,
+  };
+  };
 }
+
